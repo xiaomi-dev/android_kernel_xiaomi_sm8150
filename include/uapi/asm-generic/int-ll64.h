@@ -17,7 +17,7 @@
  * header files exported to user space
  */
 
-typedef __signed__ char __s8;
+typedef signed char __s8;
 typedef unsigned char __u8;
 
 typedef __signed__ short __s16;
