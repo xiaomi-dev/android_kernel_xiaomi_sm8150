@@ -6263,7 +6263,14 @@ static struct snd_soc_dai_link msm_common_misc_fe_dai_links[] = {
 		.ignore_pmdown_time = 1,
 		.id = MSM_FRONTEND_DAI_MULTIMEDIA31,
 	},
-#if !(defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU))
+/*
+ * The CONFIG_MACH_XIAOMI_SM8150 block above already provides this pair for
+ * every xiaomi SM8150 device; compiling both yielded two dai_links with the
+ * same name, so soc_post_component_init()'s device_add() hit -EEXIST on the
+ * duplicate sysfs entry and killed card registration (-17). Keep this block
+ * for non-SM8150 builds only.
+ */
+#if !defined(CONFIG_MACH_XIAOMI_SM8150) && !(defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU))
 	{
 		.name = "Quaternary MI2S_RX Hostless Playback",
 		.stream_name = "Quaternary MI2S_RX Hostless Playback",
@@ -7161,7 +7168,7 @@ static struct snd_soc_dai_link msm_mi2s_be_dai_links[] = {
 		.ignore_pmdown_time = 1,
 	},
 #endif
-#ifndef CONFIG_MACH_XIAOMI_NABU
+#if !defined(CONFIG_MACH_XIAOMI_SM8150) || defined(CONFIG_MACH_XIAOMI_VAYU)
 	{
 		.name = LPASS_BE_QUAT_MI2S_TX,
 		.stream_name = "Quaternary MI2S Capture",
@@ -8296,13 +8303,16 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		goto err;
 
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
-	if (ret == -EPROBE_DEFER) {
-		if (codec_reg_done)
-			ret = -EINVAL;
-		goto err;
-	} else if (ret) {
-		dev_err(&pdev->dev, "snd_soc_register_card failed (%d)\n",
-			ret);
+	if (ret) {
+		/*
+		 * Keep deferring: codec daiss (btfm BT SCO via wcn3990,
+		 * voice platform) can register tens of seconds after the
+		 * first attempts; converting -EPROBE_DEFER to -EINVAL once
+		 * codec_reg_done flipped killed the card permanently.
+		 */
+		if (ret != -EPROBE_DEFER)
+			dev_err(&pdev->dev, "snd_soc_register_card failed (%d)\n",
+				ret);
 		goto err;
 	}
 	dev_info(&pdev->dev, "Sound card %s registered\n", card->name);

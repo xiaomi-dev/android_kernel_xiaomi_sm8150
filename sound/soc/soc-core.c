@@ -642,6 +642,16 @@ static void soc_free_pcm_runtime(struct snd_soc_pcm_runtime *rtd)
 	if (rtd && rtd->codec_dais)
 		kfree(rtd->codec_dais);
 	snd_soc_rtdcom_del_all(rtd);
+	/*
+	 * soc_post_component_init() device_add()s rtd->dev under the card
+	 * device; without unregistering it here the sysfs entry survives a
+	 * failed register attempt and the next attempt's device_add() hits
+	 * -EEXIST on the duplicate name, killing the card permanently.
+	 */
+	if (rtd->dev_registered) {
+		device_unregister(rtd->dev);
+		rtd->dev_registered = 0;
+	}
 	kfree(rtd);
 }
 
