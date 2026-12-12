@@ -201,10 +201,24 @@ static ssize_t nfc_read(struct file *filp, char __user *buf,
 				enable_irq(nqx_dev->client->irq);
 			}
 			if (!gpio_get_value(nqx_dev->irq_gpio)) {
-				ret = wait_event_interruptible(nqx_dev->read_wq,
-					!nqx_dev->irq_enabled);
+				ret = wait_event_interruptible_timeout(
+					nqx_dev->read_wq,
+					!nqx_dev->irq_enabled,
+					msecs_to_jiffies(MAX_IRQ_WAIT_TIME));
+				if (ret == 0) {
+					/* INT line silent (NFCC quirk on
+					 * cepheus): fall through and probe
+					 * the fifo directly instead of
+					 * sleeping forever on read_wq.
+					 * Warn once: the path is proven
+					 * healthy, repeats are pure noise
+					 * and DYNAMIC_DEBUG is off. */
+					dev_warn_once(&nqx_dev->client->dev,
+					"irq timeout, probing fifo\n");
+					break;
+				}
 			}
-			if (ret)
+			if (ret < 0)
 				goto err;
 			nqx_disable_irq(nqx_dev);
 
