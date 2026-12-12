@@ -47,7 +47,7 @@
  */
 #define MAX_BUFFER_SIZE			(558)
 #define WAKEUP_SRC_TIMEOUT		(2000)
-#define MAX_RETRY_COUNT			3
+#define MAX_RETRY_COUNT			15
 #define NCI_RESET_CMD_LEN		4
 #define NCI_RESET_RSP_LEN		6
 #define NCI_RESET_NTF_LEN		13

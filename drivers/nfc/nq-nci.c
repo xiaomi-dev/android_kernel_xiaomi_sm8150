@@ -516,6 +516,16 @@ static int nfc_open(struct inode *inode, struct file *filp)
 	if (nqx_dev->dev_ref_count == 0) {
 		nqx_enable_irq(nqx_dev);
 
+		if (gpio_is_valid(nqx_dev->en_gpio)) {
+			/* Power NFCC (VEN shared with eSE). Stock kept VEN
+			 * high from esepowermanager at boot; LO raises it
+			 * here at first open, so give the SN100u boot time
+			 * before its first i2c ACK. The disable path drops
+			 * VEN symmetrically. */
+			gpio_set_value(nqx_dev->en_gpio, 1);
+			usleep_range(50000, 51000);
+		}
+
 		if (gpio_is_valid(nqx_dev->firm_gpio)) {
 			gpio_set_value(nqx_dev->firm_gpio, 0);
 			usleep_range(10000, 10100);
