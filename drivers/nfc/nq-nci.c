@@ -188,6 +188,7 @@ static ssize_t nfc_read(struct file *filp, char __user *buf,
 
 	irq_gpio_val = gpio_get_value(nqx_dev->irq_gpio);
 	if (irq_gpio_val == 0) {
+		static bool irq_timeout_warned;
 		if (filp->f_flags & O_NONBLOCK) {
 			dev_err(&nqx_dev->client->dev,
 			":f_falg has O_NONBLOCK. EAGAIN\n");
@@ -213,8 +214,11 @@ static ssize_t nfc_read(struct file *filp, char __user *buf,
 					 * Warn once: the path is proven
 					 * healthy, repeats are pure noise
 					 * and DYNAMIC_DEBUG is off. */
-					dev_warn_once(&nqx_dev->client->dev,
-					"irq timeout, probing fifo\n");
+					if (!irq_timeout_warned) {
+						irq_timeout_warned = true;
+						dev_warn(&nqx_dev->client->dev,
+							"irq timeout, probing fifo\n");
+					}
 					break;
 				}
 			}
