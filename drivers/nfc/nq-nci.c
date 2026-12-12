@@ -208,18 +208,20 @@ static ssize_t nfc_read(struct file *filp, char __user *buf,
 					msecs_to_jiffies(MAX_IRQ_WAIT_TIME));
 				if (ret == 0) {
 					/* INT line silent (NFCC quirk on
-					 * cepheus): fall through and probe
-					 * the fifo directly instead of
-					 * sleeping forever on read_wq.
-					 * Warn once: the path is proven
-					 * healthy, repeats are pure noise
-					 * and DYNAMIC_DEBUG is off. */
+					 * cepheus): nothing pending, so
+					 * answer EAGAIN instead of sleeping
+					 * forever on read_wq or NACKing a
+					 * fifo read. Warn once: the path
+					 * is proven healthy and repeats
+					 * are pure noise (DYNAMIC_DEBUG
+					 * is off). */
 					if (!irq_timeout_warned) {
 						irq_timeout_warned = true;
 						dev_warn(&nqx_dev->client->dev,
-							"irq timeout, probing fifo\n");
+							"irq timeout, EAGAIN\n");
 					}
-					break;
+					ret = -EAGAIN;
+					goto err;
 				}
 			}
 			if (ret < 0)
