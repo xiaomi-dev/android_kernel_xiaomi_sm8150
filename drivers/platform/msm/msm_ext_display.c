@@ -264,7 +264,9 @@ static int msm_ext_disp_update_audio_ops(struct msm_ext_disp *ext_disp,
 
 	ret = msm_ext_disp_get_intf_data(ext_disp, codec, &data);
 	if (ret || !data) {
-		pr_err("Display not found (%s) ctld (%d) stream (%d)\n",
+		/* Boards without a DP connector hit this on every probe and
+		 * hotplug poll; one line per boot is enough context. */
+		pr_warn_once("Display not found (%s) ctld (%d) stream (%d)\n",
 			msm_ext_disp_name(codec->type),
 			codec->ctrl_id, codec->stream_id);
 		goto end;

@@ -8033,7 +8033,9 @@ static int msm_init_wsa_dev(struct platform_device *pdev,
 		return 0;
 	}
 	if (wsa_max_devs == 0) {
-		dev_warn(&pdev->dev,
+		/* A zero count is a valid board configuration (no WSA aux
+		 * amps), not a warning-worthy anomaly. */
+		dev_dbg(&pdev->dev,
 			 "%s: Max WSA devices is 0 for this target?\n",
 			 __func__);
 		card->num_aux_devs = 0;
